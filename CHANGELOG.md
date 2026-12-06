@@ -1,7 +1,5 @@
 # Changelog
 
-This file follows the Keep a Changelog format.
-
 ## [0.1.0] - 2026-12-06
 
 ### Added

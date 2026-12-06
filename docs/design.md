@@ -20,18 +20,22 @@ sequenceDiagram
         Runner->>Worker: Scrub task, check budget, dispatch
         Worker-->>Runner: Result and usage
         Runner->>Reviewer: Review scrubbed result
-        Reviewer-->>Runner: Reject and reasons
-        loop While rejected and worker attempts remain
-            Runner->>Worker: Scrub feedback, check budget, retry
-            Worker-->>Runner: Result and usage
-            Runner->>Reviewer: Review scrubbed result
-            Reviewer-->>Runner: Verdict and reasons
-        end
-        opt Worker attempts exhausted without acceptance
-            Runner->>Advisor: Scrub task and history, check budget, dispatch
-            Advisor-->>Runner: Result and usage
-            Runner->>Reviewer: Review scrubbed advisor result
-            Reviewer-->>Runner: Final verdict
+        Reviewer-->>Runner: Verdict and reasons
+        alt Accepted
+            Runner-->>Caller: Outcome, usage, and attempt ledger
+        else Rejected
+            loop While rejected and worker attempts remain
+                Runner->>Worker: Scrub feedback, check budget, retry
+                Worker-->>Runner: Result and usage
+                Runner->>Reviewer: Review scrubbed result
+                Reviewer-->>Runner: Verdict and reasons
+            end
+            opt Worker attempts exhausted without acceptance
+                Runner->>Advisor: Scrub task and history, check budget, dispatch
+                Advisor-->>Runner: Result and usage
+                Runner->>Reviewer: Review scrubbed advisor result
+                Reviewer-->>Runner: Final verdict
+            end
         end
     end
     Runner-->>Caller: Outcome, usage, and attempt ledger

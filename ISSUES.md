@@ -25,8 +25,8 @@ Expected behavior: an empty ledger returns two empty mappings, and the JSON Line
 
 Add `examples/custom_worker.py` that wraps an async function as a `Worker`, returns usage, and binds a `Pricing` schedule through `WorkerTarget`. It should run offline and pass `mypy --strict`, which CI already covers for `examples/`.
 
-## Describe timeout placement in the offline example
+## Demonstrate a task timeout offline
 
 `good first issue`, `documentation`
 
-The task deadline starts when a task acquires its concurrency slot, not when it is queued. Add a note to `examples/batch_review.py` or `docs/design.md` explaining this, plus a small offline worker that sleeps past a short timeout so the `timeout` outcome is visible.
+The task deadline starts when a task acquires its concurrency slot, not when it is queued. The deadline explanation is in `docs/design.md`. Add a small offline worker to `examples/batch_review.py` that sleeps past a short timeout, so running the example produces a `timeout` outcome.

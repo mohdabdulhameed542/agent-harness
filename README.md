@@ -1,6 +1,6 @@
 # Agent Harness
 
-agent-harness is a Python library that sends a batch of prompts to OpenAI-compatible chat endpoints under a token and cost limit for each task. Every result is reviewed and retried with feedback if rejected. A stronger advisor model handles risky or critical tasks and tasks that keep failing review. Known credential patterns are redacted from prompts and results; see Limitations for what that covers.
+agent-harness is a Python library that sends a batch of prompts to OpenAI-compatible chat endpoints. Each task runs under budget checks against estimated input and reported usage, and input beyond the estimate can still push a task past its limit. A rejected worker result is retried with the reviewer's feedback while attempts and budget remain, and review uses a configured advisor model or rules. An advisor model handles risky or critical tasks and tasks that keep failing review. Known credential patterns are redacted from prompts and results; see Limitations for what that covers.
 
 ## Quickstart
 
