@@ -15,8 +15,18 @@ _PATTERNS = (
         "CONNECTION_PASSWORD",
         r"(?i)\b(?:password|pwd|accountkey)\s*=\s*(?:\"[^\"]*\"|'[^']*'|\{[^}]*\}|[^;\r\n\"'\[\]]+)",
     ),
-    ("BEARER_TOKEN", r"(?i)\bbearer[ \t]+[a-z0-9._~+/=-]+"),
-    ("JWT", r"(?<![\w-])ey[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+(?![\w-])"),
+    (
+        "BASIC_AUTH",
+        r"(?i)\b(?:proxy-)?authorization\b[ \t]*[:=][ \t]*basic[ \t]+[a-z0-9+/]{8,}={0,2}",
+    ),
+    ("BEARER_TOKEN", r"(?i)\bbearer[ \t]+[a-z0-9._~+/=-]{16,}"),
+    ("JWT", r"(?<![\w-])eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+(?![\w-])"),
+    ("API_KEY", r"(?<![\w-])sk-[A-Za-z0-9_-]{20,}(?![\w-])"),
+    (
+        "GITHUB_TOKEN",
+        r"(?<![\w-])(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{22,})(?![\w-])",
+    ),
+    ("SLACK_TOKEN", r"(?<![\w-])(?:xox[abposr]|xapp)-[A-Za-z0-9-]{10,}(?![\w-])"),
     (
         "CLOUD_ACCESS_KEY",
         r"\b(?:AKIA|ASIA|ABIA|ACCA)[A-Z0-9]{16}\b|(?<![\w-])AIza[\w-]{35}(?![\w-])",

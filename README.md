@@ -1,10 +1,10 @@
 # Agent Harness
 
-agent-harness runs model-backed tasks in bounded batches. It reviews each result, retries with feedback, and reserves advisor calls for risky, critical, or repeatedly rejected work. Per-task budgets and a text-free ledger track usage across the batch.
+agent-harness is a Python library that sends a batch of prompts to OpenAI-compatible chat endpoints under a token and cost limit for each task. Every result is reviewed and retried with feedback if rejected. A stronger advisor model handles risky or critical tasks and tasks that keep failing review. Credentials are scrubbed from prompts before they leave the process and from results before you see them.
 
 ## Quickstart
 
-Run these commands from the repository root with Python 3.12.
+Run these commands from the repository root with Python 3.12 or newer.
 
 ```sh
 python -m venv .venv
@@ -18,9 +18,13 @@ In PowerShell, activate with `.\.venv\Scripts\Activate.ps1` in place of the `sou
 
 ## Requirements and permissions
 
-The example and tests run offline after dependencies are installed. They require zero cloud accounts, tenant access, or credentials.
+The example and tests run offline once the dependencies are installed.
 
-Live calls require an OpenAI-compatible endpoint and a key authorized to send `POST` requests to `/v1/chat/completions` for the configured model. A hosted endpoint may require an account or tenant to issue the key. The library needs no tenant administrator or cloud management permissions. Set the key in the environment variable named by `api_key_env` in [config.example.yaml](config.example.yaml). The endpoint must report prompt and completion token counts. Set both token prices in the worker configuration to calculate cost.
+Live calls need an OpenAI-compatible endpoint and an API key that may call its chat completions route for the configured model. Put the key in the environment variable named by `api_key_env` in [config.example.yaml](config.example.yaml). The endpoint must return `usage` with prompt and completion token counts, and both token prices go in the worker configuration so cost can be computed.
+
+`base_url` is the API root. A bare host such as `https://example.com` becomes `https://example.com/v1/chat/completions`. A URL with a path, such as `https://example.com/v1` or `https://example.com/v1beta/openai`, is used as given and only `/chat/completions` is appended.
+
+To check a real endpoint, set `AGENT_HARNESS_LIVE=1`, `AGENT_HARNESS_LIVE_BASE_URL`, `AGENT_HARNESS_LIVE_MODEL`, and the key in `AGENT_HARNESS_LIVE_API_KEY` (or name another variable in `AGENT_HARNESS_LIVE_KEY_ENV`), then run `python -m pytest tests/test_live.py`. The test sends one short prompt and is skipped otherwise.
 
 ## Design
 
@@ -31,6 +35,9 @@ Read the ordered outcomes and usage totals from the batch, or call `batch.ledger
 ## Limitations
 
 - The caller decomposes work into tasks. The runner holds history and ledger entries in memory for the batch.
-- Estimates use one token per four input characters, rounded up, and a configured output allowance. The allowance is an estimate. A successful call can exceed the remaining budget, and a failed or timed-out call can incur charges the endpoint never reports.
-- Redaction recognizes common credential shapes and email addresses. Encoded, split, or unfamiliar secrets can evade these patterns.
-- Rule review checks the scrubbed result. Model review can make incorrect decisions, even with a valid JSON verdict.
+- Input size is estimated at one token per four characters, rounded up, and each call is checked against the estimate plus the configured output allowance. Every request also carries `max_tokens`, set to the smaller of the remaining token budget and the output the remaining cost budget can pay for. Input beyond the estimate can still push a task over its limit, and a failed or timed-out call can incur charges the endpoint never reports. A task ends as `over_budget` when the remaining allowance for output is below one token.
+- Budgets apply per task. The batch has no combined cap.
+- Redaction covers private keys, URL and connection-string passwords, bearer tokens (16 or more characters), JWTs, `sk-` API keys, GitHub tokens (`ghp_` and `github_pat_`), Slack tokens (`xox` and `xapp`), HTTP Basic authorization headers, AWS and Google keys, and email addresses. Encoded, split, or unfamiliar secrets can evade these patterns.
+- The text in each returned `Result` and in the ledger is the scrubbed text. A reply that contains an email address or a matching token comes back with a placeholder such as `[EMAIL]` in its place.
+- Model review wraps the task and the result in marked sections and tells the reviewer to treat them as data, which makes prompt injection harder but cannot rule it out. Use rule review or a human check where a wrong verdict is costly.
+- The runner depends on the task deadline for time limits. A client created with `timeout=None` has no timeout of its own.

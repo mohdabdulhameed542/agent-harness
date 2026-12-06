@@ -128,3 +128,72 @@ def test_config_rejects_unknown_targets_and_critical_overrides(
     config.update(routes=routes, advisor=advisor)
     with pytest.raises(ValidationError):
         HarnessConfig.model_validate(config)
+
+
+@pytest.mark.parametrize(
+    "base_url, expected",
+    [
+        ("https://example.com", "https://example.com/v1/chat/completions"),
+        ("https://example.com/", "https://example.com/v1/chat/completions"),
+        ("https://example.com/v1", "https://example.com/v1/chat/completions"),
+        ("https://example.com/v1/", "https://example.com/v1/chat/completions"),
+        (
+            "https://example.com/openai/v1beta",
+            "https://example.com/openai/v1beta/chat/completions",
+        ),
+        (
+            "https://example.com/v1beta/openai/",
+            "https://example.com/v1beta/openai/chat/completions",
+        ),
+        ("https://example.com/api/v1", "https://example.com/api/v1/chat/completions"),
+        (
+            "https://example.com/v4/chat/completions",
+            "https://example.com/v4/chat/completions",
+        ),
+    ],
+)
+def test_worker_url_never_doubles_the_version_segment(
+    base_url: str, expected: str
+) -> None:
+    worker = OpenAICompatibleWorker(
+        "test",
+        base_url=base_url,
+        model="example-small-1",
+        api_key_env="HARNESS_TEST_KEY",  # pragma: allowlist secret
+        pricing=Pricing(1, 1),
+        client=httpx.AsyncClient(),
+    )
+    assert worker.url == expected
+
+
+@pytest.mark.asyncio
+async def test_worker_sends_max_tokens_only_when_given(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("HARNESS_TEST_KEY", "-".join(("placeholder", "key")))
+    bodies: list[dict[str, object]] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        bodies.append(json.loads(request.content))
+        return httpx.Response(
+            200,
+            json={
+                "choices": [{"message": {"content": "ok"}}],
+                "usage": {"prompt_tokens": 1, "completion_tokens": 1},
+            },
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
+        worker = OpenAICompatibleWorker(
+            "test",
+            base_url="https://example.com",
+            model="example-small-1",
+            api_key_env="HARNESS_TEST_KEY",  # pragma: allowlist secret
+            pricing=Pricing(1, 1),
+            client=client,
+        )
+        task = Task("test", "Work", "work", Budget(1_000, 1))
+        await worker.run(task, None)
+        await worker.run(task, None, max_output_tokens=77)
+    assert "max_tokens" not in bodies[0]
+    assert bodies[1]["max_tokens"] == 77

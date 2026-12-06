@@ -45,7 +45,12 @@ class BudgetTracker:
         if self.exhausted:
             raise OverBudget
 
-    def check_call(self, pricing: Pricing, prompt: str, feedback: str | None) -> None:
+    def check_call(self, pricing: Pricing, prompt: str, feedback: str | None) -> int:
+        """Check the estimate and return the output token cap for this call.
+
+        The cap is the smaller of the remaining token budget and the output
+        tokens the remaining cost budget can pay for, after the estimated input.
+        """
         input_tokens = max(1, (len(prompt) + 3) // 4)
         if feedback:
             input_tokens += (len(feedback) + 3) // 4
@@ -54,6 +59,19 @@ class BudgetTracker:
             self.tokens + input_tokens + output_tokens,
             self.cost_usd + pricing.cost(input_tokens, output_tokens),
         )
+        cap = self.limit.max_tokens - self.tokens - input_tokens
+        rate = Decimal(str(pricing.output_usd_per_million))
+        if rate > 0:
+            remaining = (
+                Decimal(str(self.limit.max_cost_usd))
+                - self.cost_usd
+                - pricing.cost(input_tokens, 0)
+            )
+            cap = min(cap, int(remaining * 1_000_000 / rate))
+        if cap < 1:
+            self.exhausted = True
+            raise OverBudget
+        return cap
 
     def charge(self, result: Result) -> None:
         self.tokens += result.input_tokens + result.output_tokens

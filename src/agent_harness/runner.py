@@ -183,9 +183,11 @@ class BatchRunner:
             entries.append(entry)
             ledger.entries.append(entry)
 
-            tracker.check_call(target.pricing, safe_task.prompt, safe_feedback)
+            cap = tracker.check_call(target.pricing, safe_task.prompt, safe_feedback)
             entry.dispatched = True
-            result = await target.worker.run(safe_task, safe_feedback)
+            result = await target.worker.run(
+                safe_task, safe_feedback, max_output_tokens=cap
+            )
             output_findings: Counter[str] = Counter()
             result = replace(
                 result,

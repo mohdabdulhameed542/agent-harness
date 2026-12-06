@@ -1,7 +1,8 @@
 import os
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Any, Protocol
+from urllib.parse import urlsplit
 
 import httpx
 from pydantic import BaseModel, Field, ValidationError
@@ -11,7 +12,9 @@ from .task import Result, Task
 
 
 class Worker(Protocol):
-    async def run(self, task: Task, feedback: str | None) -> Result: ...
+    async def run(
+        self, task: Task, feedback: str | None, *, max_output_tokens: int | None = None
+    ) -> Result: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,6 +46,21 @@ class _Completion(BaseModel):
     usage: _Usage
 
 
+def _completions_url(base_url: str) -> str:
+    """Build the chat completions URL from a base URL.
+
+    A bare host gets the conventional ``/v1`` root. A base URL with a path is
+    used as the API root as given, so ``/v1``, ``/v1beta/openai`` and
+    ``/api/v1`` are never extended with a second version segment.
+    """
+    base_url = base_url.rstrip("/")
+    if base_url.endswith("/chat/completions"):
+        return base_url
+    if not urlsplit(base_url).path:
+        base_url = f"{base_url}/v1"
+    return f"{base_url}/chat/completions"
+
+
 class OpenAICompatibleWorker:
     def __init__(
         self,
@@ -55,15 +73,15 @@ class OpenAICompatibleWorker:
         client: httpx.AsyncClient,
     ) -> None:
         self.name = name
-        base_url = base_url.rstrip("/")
-        api_root = base_url if base_url.endswith("/v1") else f"{base_url}/v1"
-        self.url = f"{api_root}/chat/completions"
+        self.url = _completions_url(base_url)
         self.model = model
         self.api_key_env = api_key_env
         self.pricing = pricing
         self.client = client
 
-    async def run(self, task: Task, feedback: str | None) -> Result:
+    async def run(
+        self, task: Task, feedback: str | None, *, max_output_tokens: int | None = None
+    ) -> Result:
         api_key = os.environ.get(self.api_key_env)
         if not api_key:
             raise WorkerError("The configured API key is missing")
@@ -71,11 +89,14 @@ class OpenAICompatibleWorker:
         if feedback:
             messages.append({"role": "user", "content": feedback})
 
+        body: dict[str, Any] = {"model": self.model, "messages": messages}
+        if max_output_tokens is not None:
+            body["max_tokens"] = max_output_tokens
         try:
             response = await self.client.post(
                 self.url,
                 headers={"Authorization": f"Bearer {api_key}"},
-                json={"model": self.model, "messages": messages},
+                json=body,
                 follow_redirects=False,
             )
             response.raise_for_status()
@@ -102,7 +123,11 @@ class FakeWorker:
     def __init__(self, handler: FakeHandler) -> None:
         self.handler = handler
         self.calls: list[tuple[Task, str | None]] = []
+        self.output_caps: list[int | None] = []
 
-    async def run(self, task: Task, feedback: str | None) -> Result:
+    async def run(
+        self, task: Task, feedback: str | None, *, max_output_tokens: int | None = None
+    ) -> Result:
         self.calls.append((task, feedback))
+        self.output_caps.append(max_output_tokens)
         return await self.handler(task, feedback)
