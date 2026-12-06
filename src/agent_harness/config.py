@@ -21,6 +21,9 @@ class WorkerConfig(BaseModel):
     input_usd_per_million: float = Field(ge=0)
     output_usd_per_million: float = Field(ge=0)
     estimated_output_tokens: int = Field(default=64, ge=0)
+    max_tokens_field: Literal["max_tokens", "max_completion_tokens"] = (
+        "max_completion_tokens"
+    )
 
     @field_validator("base_url")
     @classmethod

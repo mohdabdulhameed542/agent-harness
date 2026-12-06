@@ -167,8 +167,11 @@ def test_worker_url_never_doubles_the_version_segment(
 
 
 @pytest.mark.asyncio
-async def test_worker_sends_max_tokens_only_when_given(
-    monkeypatch: pytest.MonkeyPatch,
+@pytest.mark.parametrize(
+    "field", [None, "max_tokens", "max_completion_tokens"], ids=str
+)
+async def test_worker_sends_output_limit_only_when_given(
+    monkeypatch: pytest.MonkeyPatch, field: str | None
 ) -> None:
     monkeypatch.setenv("HARNESS_TEST_KEY", "-".join(("placeholder", "key")))
     bodies: list[dict[str, object]] = []
@@ -184,6 +187,7 @@ async def test_worker_sends_max_tokens_only_when_given(
         )
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
+        extra = {} if field is None else {"max_tokens_field": field}
         worker = OpenAICompatibleWorker(
             "test",
             base_url="https://example.com",
@@ -191,9 +195,19 @@ async def test_worker_sends_max_tokens_only_when_given(
             api_key_env="HARNESS_TEST_KEY",  # pragma: allowlist secret
             pricing=Pricing(1, 1),
             client=client,
+            **extra,  # type: ignore[arg-type]
         )
         task = Task("test", "Work", "work", Budget(1_000, 1))
         await worker.run(task, None)
         await worker.run(task, None, max_output_tokens=77)
-    assert "max_tokens" not in bodies[0]
-    assert bodies[1]["max_tokens"] == 77
+    expected = field or "max_completion_tokens"
+    other = {"max_tokens", "max_completion_tokens"} - {expected}
+    assert not {"max_tokens", "max_completion_tokens"} & set(bodies[0])
+    assert bodies[1][expected] == 77
+    assert not other & set(bodies[1])
+
+
+def test_config_defaults_to_max_completion_tokens() -> None:
+    config = load_config(Path("config.example.yaml"))
+    assert config.workers["large"].max_tokens_field == "max_completion_tokens"
+    assert config.workers["small"].max_tokens_field == "max_tokens"

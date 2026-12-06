@@ -6,6 +6,9 @@ workers:
     input_usd_per_million: 0.15
     output_usd_per_million: 0.60
     estimated_output_tokens: 128
+    # Output limit field: max_completion_tokens (default) or max_tokens for
+    # servers that only accept the older name.
+    max_tokens_field: max_tokens
   large:
     base_url: https://example.com/v1
     model: example-large-1

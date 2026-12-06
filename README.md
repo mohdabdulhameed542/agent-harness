@@ -1,6 +1,6 @@
 # Agent Harness
 
-agent-harness is a Python library that sends a batch of prompts to OpenAI-compatible chat endpoints under a token and cost limit for each task. Every result is reviewed and retried with feedback if rejected. A stronger advisor model handles risky or critical tasks and tasks that keep failing review. Credentials are scrubbed from prompts before they leave the process and from results before you see them.
+agent-harness is a Python library that sends a batch of prompts to OpenAI-compatible chat endpoints under a token and cost limit for each task. Every result is reviewed and retried with feedback if rejected. A stronger advisor model handles risky or critical tasks and tasks that keep failing review. Known credential patterns are redacted from prompts and results; see Limitations for what that covers.
 
 ## Quickstart
 
@@ -35,9 +35,10 @@ Read the ordered outcomes and usage totals from the batch, or call `batch.ledger
 ## Limitations
 
 - The caller decomposes work into tasks. The runner holds history and ledger entries in memory for the batch.
-- Input size is estimated at one token per four characters, rounded up, and each call is checked against the estimate plus the configured output allowance. Every request also carries `max_tokens`, set to the smaller of the remaining token budget and the output the remaining cost budget can pay for. Input beyond the estimate can still push a task over its limit, and a failed or timed-out call can incur charges the endpoint never reports. A task ends as `over_budget` when the remaining allowance for output is below one token.
+- Input size is estimated at one token per four characters, rounded up, and each call is checked against the estimate plus the configured output allowance. Every request also carries an output limit field, `max_completion_tokens` by default, set to the smaller of the remaining token budget and the output the remaining cost budget can pay for. Input beyond the estimate can still push a task over its limit, and a failed or timed-out call can incur charges the endpoint never reports. A task ends as `over_budget` when the remaining allowance for output is below one token.
+- Some OpenAI-compatible servers accept only `max_tokens`; set `max_tokens_field: max_tokens` on those workers. OpenAI documents `max_tokens` as [deprecated in favor of `max_completion_tokens`](https://platform.openai.com/docs/api-reference/chat/create) and incompatible with its o-series models.
 - Budgets apply per task. The batch has no combined cap.
-- Redaction covers private keys, URL and connection-string passwords, bearer tokens (16 or more characters), JWTs, `sk-` API keys, GitHub tokens (`ghp_` and `github_pat_`), Slack tokens (`xox` and `xapp`), HTTP Basic authorization headers, AWS and Google keys, and email addresses. Encoded, split, or unfamiliar secrets can evade these patterns.
-- The text in each returned `Result` and in the ledger is the scrubbed text. A reply that contains an email address or a matching token comes back with a placeholder such as `[EMAIL]` in its place.
+- Redaction covers private keys, URL and connection-string passwords, bearer tokens (16 or more characters), JWTs, `sk-` API keys, GitHub tokens (`ghp_` and `github_pat_`), Slack tokens (`xox` and `xapp`), HTTP Basic authorization headers, AWS access key IDs, Google API keys, and email addresses. Encoded, split, or unfamiliar secrets can evade these patterns.
+- The text in each returned `Result` is the scrubbed text. The ledger holds no prompt or reply text, only IDs, usage, verdicts and redaction counts. A reply that contains an email address or a matching token comes back with a placeholder such as `[EMAIL]` in its place.
 - Model review wraps the task and the result in marked sections and tells the reviewer to treat them as data, which makes prompt injection harder but cannot rule it out. Use rule review or a human check where a wrong verdict is costly.
 - The runner depends on the task deadline for time limits. A client created with `timeout=None` has no timeout of its own.

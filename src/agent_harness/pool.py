@@ -29,6 +29,7 @@ class Pool:
                 api_key_env=spec.api_key_env,
                 pricing=pricing,
                 client=client,
+                max_tokens_field=spec.max_tokens_field,
             )
             workers[name] = WorkerTarget(name, worker, pricing)
         routes = {

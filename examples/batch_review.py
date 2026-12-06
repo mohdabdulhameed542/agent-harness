@@ -10,11 +10,11 @@ from agent_harness.workers import FakeWorker, WorkerTarget
 
 async def draft(task: Task, feedback: str | None) -> Result:
     text = f"Summary: {task.prompt}" if feedback else task.prompt
-    return Result(text, 10, 8, 0.0001, "draft")
+    return Result(text, 10, 8, 0.000026, "draft")
 
 
 async def advise(task: Task, feedback: str | None) -> Result:
-    return Result(f"Summary: {task.prompt}", 12, 8, 0.0004, "advisor")
+    return Result(f"Summary: {task.prompt}", 12, 8, 0.000112, "advisor")
 
 
 async def main() -> None:

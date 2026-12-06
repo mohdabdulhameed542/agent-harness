@@ -8,9 +8,13 @@ Include what you found, how to reproduce it, and the impact you expect. You shou
 
 ## Scope
 
-In scope: code, scripts, templates and detection content in this repository.
+This repository is a Python library that dispatches prompts to OpenAI-compatible endpoints. In scope:
 
-Out of scope: vulnerabilities in Microsoft, Okta, Google Cloud, AWS or other vendor services. Report those to the vendor.
+- Input that bypasses credential redaction in prompts, feedback, results, or the attempt ledger, for a pattern the README lists as covered.
+- Prompt injection that lets a task result steer the model reviewer's verdict despite the marked, escaped sections.
+- Any path that writes the API key from `api_key_env` to a log, ledger row, exception message, or request to another host.
+
+Out of scope: vulnerabilities in the model providers or endpoints you point the library at, and secrets that fall outside the documented redaction patterns. Report provider issues to the provider.
 
 ## Supported versions
 

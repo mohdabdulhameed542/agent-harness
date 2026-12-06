@@ -1,45 +1,32 @@
-# Draft issues
+# Good first issues
 
 ## Report a route lookup failure by category
 
-Labels `good first issue`, `enhancement`
+`good first issue`, `enhancement`
 
-Expose a fixed failure code when the worker table has no matching route.
+`Pool.pick` raises `LookupError` when no route matches, and the batch records it like any other failure. Give that case its own outcome status so callers can tell a configuration gap from a worker error.
 
-Acceptance criteria
+Done when:
 
-- The outcome distinguishes a missing route from a worker failure.
-- A batch with one missing route still completes its other tasks.
+- A missing route produces a distinct status.
+- A batch with one missing route still finishes its other tasks.
 
 ## Summarize redaction counts by type
 
-Labels `good first issue`, `enhancement`
+`good first issue`, `enhancement`
 
-Add a batch helper that totals input and output findings in the attempt ledger.
+Totals of redaction findings by placeholder type would show which secrets show up most often. Add a helper on the batch that sums the ledger's `input_findings` and `output_findings` separately.
 
-Acceptance criteria
-
-- The helper returns separate input and output counts by placeholder type.
-- An empty ledger returns empty counts, and the JSON Lines format stays compatible.
+Expected behavior: an empty ledger returns two empty mappings, and the JSON Lines format does not change.
 
 ## Document custom worker integration
 
-Labels `good first issue`, `documentation`
+`good first issue`, `documentation`
 
-Add a short example for adapting an async callable to the worker protocol.
-
-Acceptance criteria
-
-- The example shows how to return usage and bind a pricing schedule.
-- The example runs offline and passes strict type checking.
+Add `examples/custom_worker.py` that wraps an async function as a `Worker`, returns usage, and binds a `Pricing` schedule through `WorkerTarget`. It should run offline and pass `mypy --strict`, which CI already covers for `examples/`.
 
 ## Describe timeout placement in the offline example
 
-Labels `good first issue`, `documentation`
+`good first issue`, `documentation`
 
-Explain how a queued task's timeout differs from the time it waits for a concurrency slot.
-
-Acceptance criteria
-
-- A short note says when the timeout starts and which calls share it.
-- The example demonstrates a task timeout using an offline worker.
+The task deadline starts when a task acquires its concurrency slot, not when it is queued. Add a note to `examples/batch_review.py` or `docs/design.md` explaining this, plus a small offline worker that sleeps past a short timeout so the `timeout` outcome is visible.

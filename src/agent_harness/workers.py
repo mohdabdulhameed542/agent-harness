@@ -1,7 +1,7 @@
 import os
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
 from urllib.parse import urlsplit
 
 import httpx
@@ -9,6 +9,8 @@ from pydantic import BaseModel, Field, ValidationError
 
 from .budget import Pricing
 from .task import Result, Task
+
+type MaxTokensField = Literal["max_tokens", "max_completion_tokens"]
 
 
 class Worker(Protocol):
@@ -71,6 +73,7 @@ class OpenAICompatibleWorker:
         api_key_env: str,
         pricing: Pricing,
         client: httpx.AsyncClient,
+        max_tokens_field: MaxTokensField = "max_completion_tokens",
     ) -> None:
         self.name = name
         self.url = _completions_url(base_url)
@@ -78,6 +81,7 @@ class OpenAICompatibleWorker:
         self.api_key_env = api_key_env
         self.pricing = pricing
         self.client = client
+        self.max_tokens_field = max_tokens_field
 
     async def run(
         self, task: Task, feedback: str | None, *, max_output_tokens: int | None = None
@@ -91,7 +95,7 @@ class OpenAICompatibleWorker:
 
         body: dict[str, Any] = {"model": self.model, "messages": messages}
         if max_output_tokens is not None:
-            body["max_tokens"] = max_output_tokens
+            body[self.max_tokens_field] = max_output_tokens
         try:
             response = await self.client.post(
                 self.url,
