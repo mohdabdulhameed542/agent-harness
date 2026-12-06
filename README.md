@@ -14,6 +14,19 @@ python examples/batch_review.py
 python -m pytest
 ```
 
+The example uses fake workers, so it needs no endpoint. The first draft for `notes` lacks the `Summary:` prefix that the rule reviewer requires, so it is rejected and retried with the reviewer's feedback. `handoff` is marked risky and goes straight to the advisor. Expected output:
+
+```text
+notes accepted worker
+Summary: The team moved the test run to Friday.
+handoff accepted risky
+Summary: The queue needs an owner.
+ledger notes attempt 1 draft work reject
+ledger notes attempt 2 draft work accept
+ledger handoff attempt 1 advisor work accept
+Batch usage: 56 tokens, $0.0002
+```
+
 In PowerShell, activate with `.\.venv\Scripts\Activate.ps1` in place of the `source` command.
 
 ## Requirements and permissions

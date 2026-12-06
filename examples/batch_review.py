@@ -32,6 +32,8 @@ async def main() -> None:
         print(outcome.task_id, outcome.status, outcome.escalation_reason or "worker")
         if outcome.result is not None:
             print(outcome.result.text)
+    for entry in batch.ledger.entries:
+        print(f"ledger {entry.task_id} attempt {entry.attempt} {entry.worker} {entry.phase} {entry.verdict}")
     print(f"Batch usage: {batch.total_tokens} tokens, ${batch.total_cost_usd:.4f}")
 
 
