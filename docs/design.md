@@ -22,7 +22,7 @@ sequenceDiagram
         Runner->>Reviewer: Review scrubbed result
         Reviewer-->>Runner: Verdict and reasons
         alt Accepted
-            Runner-->>Caller: Outcome, usage, and attempt ledger
+            Runner->>Runner: Record accepted result
         else Rejected
             loop While rejected and worker attempts remain
                 Runner->>Worker: Scrub feedback, check budget, retry
