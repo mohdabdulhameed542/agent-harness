@@ -1,0 +1,25 @@
+workers:
+  small:
+    base_url: https://example.com
+    model: example-small-1
+    api_key_env: HARNESS_SMALL_KEY  # pragma: allowlist secret
+    input_usd_per_million: 0.15
+    output_usd_per_million: 0.60
+    estimated_output_tokens: 128
+  large:
+    base_url: https://example.com/v1
+    model: example-large-1
+    api_key_env: HARNESS_LARGE_KEY  # pragma: allowlist secret
+    input_usd_per_million: 2.00
+    output_usd_per_million: 8.00
+    estimated_output_tokens: 256
+
+routes:
+  summarize:
+    normal: small
+    important: large
+  "*":
+    normal: small
+    important: small
+
+advisor: large
